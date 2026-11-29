@@ -1,0 +1,6 @@
+{
+  "name": "Neemias: Corrida pelos Muros",
+  "description": "Jogo 3D Endless Runner ambientado na antiga Jerusalém onde Neemias corre pela estrada de pedra desviando de obstáculos durante a reconstrução das muralhas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
