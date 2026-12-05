@@ -75,6 +75,8 @@ function NeemiasScene({ gltf, motionRef }: { gltf: GLTF; motionRef: React.Mutabl
 
 export function NeemiasGLB({ url, motionRef, onReady }: NeemiasGLBProps) {
   const [gltf, setGltf] = useState<GLTF | null>(null);
+  const onReadyRef = useRef(onReady);
+  useEffect(() => { onReadyRef.current = onReady; }, [onReady]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,12 +93,12 @@ export function NeemiasGLB({ url, motionRef, onReady }: NeemiasGLBProps) {
       const parsed = await loader.parseAsync(binary, '/models/');
       if (!cancelled) {
         setGltf(parsed);
-        onReady?.();
+        onReadyRef.current?.();
       }
     };
     load().catch((error) => console.error('[NeemiasGLB] Failed to load model; using procedural fallback.', error));
     return () => { cancelled = true; };
-  }, [url, onReady]);
+  }, [url]);
 
   return gltf ? <NeemiasScene gltf={gltf} motionRef={motionRef} /> : null;
 }
