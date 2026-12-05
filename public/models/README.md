@@ -1,6 +1,6 @@
 # Neemias GLB asset
 
-The runner supports an optional rigged character at `public/models/neemias.glb`.
+The runner loads the rigged character from `public/models/neemias.glb.gz` (gzip-compressed GLB). The client decompresses it with the browser's `DecompressionStream` API before parsing it with Three.js.
 When that file is present, the GLB is loaded and scaled to approximately 1.9 m.
 If it is absent or the HEAD request fails, the existing procedural character is
 kept as a safe fallback; gameplay, collision and vertical physics do not depend
