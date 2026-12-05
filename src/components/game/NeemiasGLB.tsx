@@ -76,7 +76,10 @@ export function NeemiasGLB({ url, motionRef }: NeemiasGLBProps) {
       if (nextAction) {
         nextAction.reset();
         nextAction.enabled = true;
-        nextAction.setLoop(THREE.LoopRepeat, Infinity);
+        nextAction.setLoop(
+          requested === 'Land' ? THREE.LoopOnce : THREE.LoopRepeat,
+          requested === 'Land' ? 1 : Infinity
+        );
         nextAction.clampWhenFinished = requested === 'Land';
         nextAction.fadeIn(0.18).play();
         activeAction.current?.fadeOut(0.18);
