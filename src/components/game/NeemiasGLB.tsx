@@ -53,7 +53,7 @@ export function NeemiasGLB({ url, motionRef }: NeemiasGLBProps) {
     };
   }, [mixer]);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const requested = motionRef.current;
     const normalized = requested.toLowerCase();
     const candidates = {
@@ -84,7 +84,6 @@ export function NeemiasGLB({ url, motionRef }: NeemiasGLBProps) {
         activeName.current = clipName;
       }
     }
-    mixer.update(Math.min(delta, 0.05));
   });
 
   return <primitive object={scene} />;
