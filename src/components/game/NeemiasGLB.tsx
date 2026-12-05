@@ -16,27 +16,33 @@ interface NeemiasGLBProps {
 }
 
 function NeemiasScene({ gltf, motionRef }: { gltf: GLTF; motionRef: React.MutableRefObject<NeemiasMotion> }) {
-  const scene = useMemo(() => cloneSkinned(gltf.scene), [gltf.scene]);
-  const { actions, names } = useAnimations(gltf.animations, scene);
-  const activeAction = useRef<THREE.AnimationAction | null>(null);
-  const activeName = useRef<string | null>(null);
-
-  useEffect(() => {
-    const bounds = new THREE.Box3().setFromObject(scene);
+  const scene = useMemo(() => {
+    const clonedScene = cloneSkinned(gltf.scene);
+    const bounds = new THREE.Box3().setFromObject(clonedScene);
     const size = bounds.getSize(new THREE.Vector3());
     const scale = 1.9 / Math.max(size.y, 0.001);
-    scene.scale.setScalar(scale);
-    scene.position.y -= bounds.min.y * scale;
-    scene.traverse((object) => {
+
+    clonedScene.scale.setScalar(scale);
+    clonedScene.position.y = -bounds.min.y * scale;
+    clonedScene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.castShadow = true;
         object.receiveShadow = true;
       }
     });
-  }, [scene]);
 
-  useEffect(() => () => {
-    Object.values(actions).forEach((action) => action?.stop());
+    return clonedScene;
+  }, [gltf.scene]);
+  const { actions, names } = useAnimations(gltf.animations, scene);
+  const actionsRef = useRef(actions);
+  const activeAction = useRef<THREE.AnimationAction | null>(null);
+  const activeName = useRef<string | null>(null);
+
+  useEffect(() => {
+    actionsRef.current = actions;
+    return () => {
+      Object.values(actionsRef.current).forEach((action) => action?.stop());
+    };
   }, [actions]);
 
   useFrame(() => {
@@ -56,7 +62,7 @@ function NeemiasScene({ gltf, motionRef }: { gltf: GLTF; motionRef: React.Mutabl
       names[0];
 
     if (clipName && clipName !== activeName.current) {
-      const nextAction = actions[clipName];
+      const nextAction = actionsRef.current[clipName];
       if (nextAction) {
         nextAction.reset();
         nextAction.enabled = true;
