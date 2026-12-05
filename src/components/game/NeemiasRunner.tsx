@@ -683,15 +683,14 @@ export function NeemiasRunner() {
             </mesh>
           </group>
         </group>
-        {modelAvailable && (
-          <Suspense fallback={null}>
-            <NeemiasGLB
-              url={NEEMIAS_MODEL_URL}
-              motionRef={motionRef}
-              onReady={() => setModelAvailable(true)}
-            />
-          </Suspense>
-        )}
+        </group>
+        <Suspense fallback={null}>
+          <NeemiasGLB
+            url={NEEMIAS_MODEL_URL}
+            motionRef={motionRef}
+            onReady={() => setModelAvailable(true)}
+          />
+        </Suspense>
       </group>
     </group>
   );
