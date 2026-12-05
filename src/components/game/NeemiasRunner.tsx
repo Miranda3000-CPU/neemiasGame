@@ -19,7 +19,7 @@ import { getProceduralTextures } from '@/src/game/textures';
 import { gameAudio } from '@/src/game/audio';
 import { NeemiasGLB, type NeemiasMotion } from '@/src/components/game/NeemiasGLB';
 
-const NEEMIAS_MODEL_URL = '/models/neemias.glb';
+const NEEMIAS_MODEL_URL = '/models/neemias.glb.gz';
 
 export function NeemiasRunner() {
   const gameState = useGameStore((s) => s.gameState);
@@ -29,13 +29,6 @@ export function NeemiasRunner() {
   const motionRef = useRef<NeemiasMotion>('Idle');
   const landTimerRef = useRef(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(NEEMIAS_MODEL_URL, { method: 'HEAD', cache: 'no-store', signal: controller.signal })
-      .then((response) => setModelAvailable(response.ok))
-      .catch(() => setModelAvailable(false));
-    return () => controller.abort();
-  }, []);
 
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -692,7 +685,11 @@ export function NeemiasRunner() {
         </group>
         {modelAvailable && (
           <Suspense fallback={null}>
-            <NeemiasGLB url={NEEMIAS_MODEL_URL} motionRef={motionRef} />
+            <NeemiasGLB
+              url={NEEMIAS_MODEL_URL}
+              motionRef={motionRef}
+              onReady={() => setModelAvailable(true)}
+            />
           </Suspense>
         )}
       </group>
