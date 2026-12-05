@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/src/store/useGameStore';
@@ -17,11 +17,24 @@ import {
 import { emitParticleBurst, liveTelemetry } from '@/src/game/liveState';
 import { getProceduralTextures } from '@/src/game/textures';
 import { gameAudio } from '@/src/game/audio';
+import { NeemiasGLB, type NeemiasMotion } from '@/src/components/game/NeemiasGLB';
+
+const NEEMIAS_MODEL_URL = '/models/neemias.glb';
 
 export function NeemiasRunner() {
   const gameState = useGameStore((s) => s.gameState);
   const runId = useGameStore((s) => s.runId);
   const syncHudStats = useGameStore((s) => s.syncHudStats);
+  const [modelAvailable, setModelAvailable] = useState(false);
+  const motionRef = useRef<NeemiasMotion>('Idle');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(NEEMIAS_MODEL_URL, { method: 'HEAD', cache: 'no-store', signal: controller.signal })
+      .then((response) => setModelAvailable(response.ok))
+      .catch(() => setModelAvailable(false));
+    return () => controller.abort();
+  }, []);
 
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -196,6 +209,7 @@ export function NeemiasRunner() {
 
     // Idle animation on MENU
     if (gameState === 'MENU') {
+      motionRef.current = 'Idle';
       root.visible = true;
       root.position.set(0, 0, 0);
       body.position.set(0, Math.sin(t * 2.4) * 0.03, 0);
@@ -351,6 +365,7 @@ export function NeemiasRunner() {
     body.scale.set(squashRef.current.x, squashRef.current.y, squashRef.current.z);
 
     if (step.state.isSliding && step.state.isGrounded) {
+      motionRef.current = 'Slide';
       // Slide / low roll under HIGH_BEAM
       body.position.y = THREE.MathUtils.damp(body.position.y, -0.46, 18, dt);
       body.rotation.x = THREE.MathUtils.damp(body.rotation.x, -0.95, 18, dt);
@@ -366,6 +381,7 @@ export function NeemiasRunner() {
       if (leftShinRef.current) leftShinRef.current.rotation.set(0.95, 0, 0);
       if (rightShinRef.current) rightShinRef.current.rotation.set(0.35, 0, 0);
     } else if (!step.state.isGrounded) {
+      motionRef.current = step.state.vy > 0 ? 'Jump' : 'Fall';
       // Airborne jump pose
       body.position.y = THREE.MathUtils.damp(body.position.y, 0, 16, dt);
       const airPitch = THREE.MathUtils.clamp(-step.state.vy * 0.022, -0.25, 0.28);
@@ -384,6 +400,7 @@ export function NeemiasRunner() {
       if (leftShinRef.current) leftShinRef.current.rotation.set(0.85, 0, 0);
       if (rightShinRef.current) rightShinRef.current.rotation.set(0.55, 0, 0);
     } else {
+      motionRef.current = 'Run';
       // Running cycle
       const runBob = Math.abs(Math.sin(p)) * 0.11;
       body.position.y = THREE.MathUtils.damp(body.position.y, runBob, 22, dt);
@@ -454,6 +471,7 @@ export function NeemiasRunner() {
 
       {/* Articulated character hierarchy (facing -Z via rotation.y = Math.PI, total height ~1.9m) */}
       <group ref={bodyRef} rotation={[0, Math.PI, 0]}>
+        <group visible={!modelAvailable}>
         {/* Pelvis & Asymmetric Lower Tunic Hem */}
         <group position={[0, 0.85, 0]}>
           <mesh castShadow receiveShadow material={materials.tunic}>
@@ -667,6 +685,11 @@ export function NeemiasRunner() {
             </mesh>
           </group>
         </group>
+        {modelAvailable && (
+          <Suspense fallback={null}>
+            <NeemiasGLB url={NEEMIAS_MODEL_URL} motionRef={motionRef} />
+          </Suspense>
+        )}
       </group>
     </group>
   );
