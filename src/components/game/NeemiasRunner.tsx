@@ -27,6 +27,7 @@ export function NeemiasRunner() {
   const syncHudStats = useGameStore((s) => s.syncHudStats);
   const [modelAvailable, setModelAvailable] = useState(false);
   const motionRef = useRef<NeemiasMotion>('Idle');
+  const landTimerRef = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -123,6 +124,7 @@ export function NeemiasRunner() {
     laneRef.current = 1;
     posXRef.current = 0;
     stridePhaseRef.current = 0;
+    landTimerRef.current = 0;
     hudSyncTimerRef.current = 0;
     squashRef.current = { x: 1, y: 1, z: 1 };
     inputQueueRef.current = { laneDelta: 0, jump: false, slide: false };
@@ -326,6 +328,7 @@ export function NeemiasRunner() {
       emitParticleBurst(posXRef.current, 0.1, 0, 0xe3c38d, 6, 3.2);
     }
     if (step.landed) {
+      landTimerRef.current = 0.24;
       squashRef.current = { x: 1.2, y: 0.78, z: 1.2 };
       emitParticleBurst(posXRef.current, 0.08, 0, 0xd7b47e, 7, 3.6);
     }
@@ -340,6 +343,8 @@ export function NeemiasRunner() {
     liveTelemetry.playerY = step.state.y;
     liveTelemetry.isGrounded = step.state.isGrounded;
     liveTelemetry.isSliding = step.state.isSliding;
+
+    landTimerRef.current = Math.max(0, landTimerRef.current - dt);
 
     // Damp squash-and-stretch back to (1,1,1)
     squashRef.current.x = THREE.MathUtils.damp(squashRef.current.x, 1, 14, dt);
@@ -400,7 +405,7 @@ export function NeemiasRunner() {
       if (leftShinRef.current) leftShinRef.current.rotation.set(0.85, 0, 0);
       if (rightShinRef.current) rightShinRef.current.rotation.set(0.55, 0, 0);
     } else {
-      motionRef.current = 'Run';
+      motionRef.current = landTimerRef.current > 0 ? 'Land' : 'Run';
       // Running cycle
       const runBob = Math.abs(Math.sin(p)) * 0.11;
       body.position.y = THREE.MathUtils.damp(body.position.y, runBob, 22, dt);
